@@ -1,49 +1,49 @@
 # Redis Lab
 
-From the redis-lab folder run
+Learn Redis with guided lessons, a command playground, quizzes, and practice projects.
+
+## Run the app locally
+
+Use a modern browser and Python 3. The simulator runs entirely in the browser. There are no pip packages, npm packages, build steps, or Redis installation requirements for this mode.
+
+From the repository folder, run:
 
 ```sh
 python3 -m http.server 5173 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:5173 and press Ctrl+C in the terminal to stop the server.
-You can also open index.html directly. Browser storage on file URLs can vary.
-Keep using the same address and browser profile to resume your progress.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Stop the server with Ctrl+C. You can also open `index.html` directly, though browsers may handle saved progress differently on file URLs.
 
-Start with PING and press Enter. Complete the tasks in order. The lightbulb shows an example you can click to put in the terminal. Quotes keep spaces together, as in SET city "New York".
-Use HELP for the supported syntax, Tab for a unique command prefix, and the arrow keys for history.
-CLEAR removes the transcript. Reset also clears keys and progress for the current lesson or playground.
+## Use the app
 
-## Scope
+- **Learn** opens the lesson list. Start with `PING`, press Enter, and follow the tasks. The lightbulb loads a hint, and **Learn more** contains optional examples.
+- **Playground** gives you a separate workspace for experimenting with commands.
+- **Quizzes** includes lesson quizzes, output predictions, a final assessment, and Revision for missed questions.
+- **Challenges** and **Projects** provide independent exercises with acceptance checks that update as you run commands.
+- **Command cheat sheet** lists supported syntax and loads example commands. Use Up and Down for history and Tab for completion. `CLEAR` clears the transcript, while **Reset** clears the current workspace.
 
-All assets are local. The browser simulates the Redis commands in the guide.
-Each lesson and the playground have separate data. No Redis instance is contacted.
-The simulator supports a subset of syntax, safe JavaScript integers, text values and simplified sorting and replies.
-It does not model networking, persistence guarantees, concurrency or performance.
-Practice with sample values only. Commands and data are saved in local storage.
+Progress and practice data live in browser storage. Use the same browser profile and URL to resume. In simulator mode, `SUBSCRIBE` controls a simulated second client, and `PIPELINE` and `SEND` are lab controls.
 
-Run `node test.cjs` from this directory for engine and curriculum checks.
-The icons come from Lucide 0.522.0. See LUCIDE-LICENSE.
+## Optional live Redis playground
 
-## Practice paths
-
-- Work through 13 lessons with 47 tasks, including Pub/Sub, transactions, streams and pipelining.
-- Open Quiz center for five questions per lesson, output prediction and a randomized final with one question per topic. Each attempt resumes automatically. Revision keeps missed questions until answered correctly.
-- Use Challenges and Projects to work independently in separate terminals. Acceptance checks run after each command. Some checks require specific operations in the stated order.
-- The cheat sheet loads an example into the terminal. Review it before running it. The explorer shows list positions, hash fields, set members, score order, stream IDs and timeouts.
-
-In the simulator, SUBSCRIBE controls a second client. PIPELINE and SEND are teaching controls. The simulator models ordered batches, a subset of transaction behavior and basic stream operations. It does not emulate every server error, concurrent client or network effect.
-
-## Optional live playground
-
-On Linux or macOS install Python 3 and a native redis-server executable on PATH. See the [official Redis installation guide](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/). Run from this folder:
+Live mode requires Python 3 and the native `redis-server` executable on your PATH on Linux or macOS. No Python or JavaScript libraries are required. Follow the [official Redis installation guide](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/) for your platform, then verify the executable and start the app from the repository folder:
 
 ```sh
+redis-server --version
 python3 live.py
 ```
 
-Visit http://127.0.0.1:5174 and choose Playground → Connect to real Redis. Try PING, SET and GET. The live cheat sheet shows only the 27 supported basic commands. The explorer previews up to 100 keys and up to 100 items per list or sorted set. Use small sample values. All tabs on this local server share one practice database. Reset clears it.
+Open [http://127.0.0.1:5174](http://127.0.0.1:5174), select **Playground**, then **Connect to real Redis**. Try `PING` and look for `PONG`. The cheat sheet lists the 27 supported live commands.
 
-The Python process starts a disposable Redis child on a private Unix socket with persistence disabled. It never contacts an existing Redis instance. Ctrl+C stops the server and discards live data. Use the same browser origin for saved quiz progress. The two ports have separate storage.
+The app starts a temporary Redis process on a private Unix socket. It uses a separate database from any Redis service you already run. All tabs on port 5174 share this practice database. Ctrl+C stops the server and discards the live data. Browser progress is separate for each port.
 
-Run `node test.cjs` for simulator and curriculum checks and `python3 -B -m unittest test_live` for the live adapter tests with simulated Redis replies.
+## Run the tests
+
+Use Node.js 18+ for the simulator tests and Python 3 for the live adapter tests. Both suites run without third-party packages or a running Redis server.
+
+```sh
+node test.cjs
+python3 -B -m unittest test_live
+```
+
+The app ships with Lucide icons. See [LUCIDE-LICENSE](LUCIDE-LICENSE).
