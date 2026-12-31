@@ -22,6 +22,7 @@ for(const item of Object.values(labs)){
 }
 const tasks=i=>lessons[i]?.slice(3)||[]
 const done=i=>labs[i]?.step===tasks(i).length
+const expandedNotes=new Set()
 function render(){
  const total=lessons.filter((_,i)=>done(i)).length
  $('progress').innerHTML=`<strong>Course progress</strong><span>${total} / ${lessons.length}</span><progress value="${total}" max="${lessons.length}"></progress>`
@@ -35,8 +36,16 @@ function render(){
  return
  }
  const [,title,intro]=lessons[index],list=tasks(index)
+ const [question,explanation,examples,outcome]=notes[index]
  panel.innerHTML=`<h5>Lesson 0${index+1} <span>/</span> 09</h5><h1>${title}</h1>
  <img src="stack.svg" alt=""><p>${intro}</p>
+ <details id="more" ${expandedNotes.has(index)?'open':''}>
+ <summary>Learn more</summary>
+ <b>${question}</b><p>${explanation}</p>
+ <small>Optional · Select each command in order, then run it</small>
+ ${examples.map(line=>`<button class="example" data-fill="${esc(line).replaceAll('"','&quot;')}">${esc(line)}${icon('ArrowRight',14)}</button>`).join('')}
+ <p>${outcome}</p>
+ </details>
  <h3>${icon('ListChecks',21)} Tasks <small>${lab.step} / ${list.length}</small></h3>
  ${list.map(([name,text,solution],i)=>`<article class="${lab.step===i?'current':lab.step>i?'finished':''}">
  <i>${lab.step>i?icon('Check',15):i+1}</i><div><b>${name}</b><p>${text}</p>
@@ -44,9 +53,14 @@ function render(){
  <button class="example" data-fill="${solution}">${solution}${icon('ArrowRight',14)}</button></div></div>
  <button title="Show command hint" data-hint="${i}">${icon('Lightbulb')}</button></article>`).join('')}
  <footer><button id="previous" ${index?'':'disabled'}>${icon('ArrowLeft')} Previous</button>
- <button id="next" ${done(index)?'':'disabled'}>${index===8?'Playground':'Next lesson'}${icon('ArrowRight')}</button></footer>`
+ <button id="next" ${done(index)?'':'disabled'}>${index===lessons.length-1?'Install Redis':'Next lesson'}${icon('ArrowRight')}</button></footer>`
+ $('more').ontoggle=e=>{
+   if(e.target!==$('more'))return
+   if(e.target.open)expandedNotes.add(index)
+   else expandedNotes.delete(index)
+ }
  $('previous').onclick=()=>openLab(index-1)
- $('next').onclick=()=>openLab(index===8?-1:index+1)
+ $('next').onclick=index===lessons.length-1?showSetup:()=>openLab(index+1)
 }
 function keys(){
  expire(lab.db)
@@ -62,7 +76,26 @@ function terminal(){
  $('screen').scrollTop=$('screen').scrollHeight
  cursor=lab.history.length
 }
+function toggleSetup(show){
+ $('setup').hidden=!show
+ $('lesson').hidden=show
+ $('tools').hidden=show
+ $('install').classList.toggle('active',show)
+ document.body.classList.remove('drawer')
+}
+function showSetup(){
+ toggleSetup(true)
+ $('course').querySelector('.active')?.classList.remove('active')
+ $('play').classList.remove('selected')
+ $('learn').classList.add('selected')
+ window.scrollTo(0,0)
+}
+$('install').insertAdjacentHTML('afterbegin',icon('Database'))
+$('install').onclick=showSetup
+$('backLesson').onclick=()=>openLab(last)
+$('sandbox').onclick=()=>openLab(-1)
 function openLab(i){
+ toggleSetup(false)
  index=i
  if(i>=0)last=i
  lab=labs[i]??={step:0,db:new Map(),log:[],history:[]}
@@ -149,7 +182,7 @@ document.onclick=e=>{
  example.hidden=!example.hidden
  btn.title=example.hidden?'Show command hint':'Hide hint'
  }
- if(fill){dialog.close();input.value=fill;input.focus();input.scrollIntoView({block:'nearest'})}
+ if(fill){dialog.close();if(!$("setup").hidden)openLab(-1);input.value=fill;input.focus();input.scrollIntoView({block:'nearest'})}
 }
 openLab(Math.max(0,lessons.findIndex((_,i)=>!done(i))))
 setInterval(keys,1000)

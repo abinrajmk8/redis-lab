@@ -43,3 +43,43 @@ const lessons=[
  ['Set a refresh window','Give weather:kochi a 60 second lifetime.','EXPIRE weather:kochi 60',1],
  ['Get a cache hit','Read weather:kochi while it still holds sunny.','GET weather:kochi','sunny']]
 ]
+
+// Optional exercises use separate keys so they won't change the graded tasks.
+const notes = [
+ ['What does Redis remember?',
+  'PING checks that the server responds. SET stores a string under a name, and GET reads it. Use quotes around a value containing spaces. A second SET on the same key replaces the old value.',
+  ['SET greeting "Hello Redis"', 'GET greeting', 'SET greeting Hi', 'GET greeting'],
+  'The second read returns "Hi". The quotes group words into one argument and are not part of the stored value.'],
+ ['How should I name a key?',
+  'Use a consistent pattern like user:42:name. The colons are ordinary characters. Redis does not create folders or automatically delete related keys. Key names are case-sensitive.',
+  ['SET user:42:name Lee', 'GET User:42:name', 'DEL user:42', 'GET user:42:name'],
+  'The capital U causes a miss. Deleting user:42 leaves user:42:name intact, so the last read still returns "Lee".'],
+ ['Why use INCR instead of GET and SET?',
+  'If two clients both read 5 and both write 6, one visit disappears. Redis processes each INCR as a single operation, so two increments take 5 to 7. The stored value must represent an integer.',
+  ['SET clicks 5', 'INCR clicks', 'INCR clicks', 'GET clicks'],
+  'INCR returns an integer, but GET reads the underlying string "7". Try storing text and incrementing it to see the error.'],
+ ['When does a hash help?',
+  'Group related fields under one key when you often change just one part of a record. HSET reports how many new fields were added. A zero can mean an existing field was updated successfully.',
+  ['HSET book:2 title Dune', 'HSET book:2 pages 400', 'HSET book:2 pages 412', 'HGETALL book:2'],
+  'The third write returns 0. The page count changed to 412 and the title stayed the same. Use HGET when you only need one field.'],
+ ['Which end of a list should I use?',
+  'Push and pop at opposite ends for a first-in, first-out queue. Use the same end for a stack where the newest item comes out first. Lists keep duplicates, and LRANGE includes both endpoints.',
+  ['RPUSH inbox first', 'RPUSH inbox second', 'LRANGE inbox 0 0', 'RPOP inbox'],
+  'The range shows only "first". RPOP removes "second" from the right. Reading a range leaves the list unchanged.'],
+ ['What counts as a duplicate?',
+  'A set compares the full member value. Repeating a write is safe when you only care whether someone is present. Use SISMEMBER to answer a yes-or-no question without fetching the whole set.',
+  ['SADD tags redis', 'SADD tags redis', 'SADD tags Redis', 'SMEMBERS tags'],
+  'You get two distinct members because case matters. Avoid relying on which one appears first.'],
+ ['How do scores affect rank?',
+  'A member appears once, even when its score changes. ZADD updates the score and Redis adjusts the order. A rank is a position starting at zero, not the score itself.',
+  ['ZADD race 8 Jo', 'ZADD race 6 Ali', 'ZADD race 4 Jo', 'ZRANGE race 0 0'],
+  'Jo moves into first place if the lowest time wins. Use ZREVRANGE when higher scores should come first.'],
+ ['What do negative TTL values mean?',
+  'TTL reports remaining seconds. A result of -1 means the key exists without a timeout. A result of -2 means it does not exist. A plain SET replaces the value and clears an existing timeout.',
+  ['SET draft v1', 'EXPIRE draft 90', 'TTL draft', 'SET draft v2', 'TTL draft'],
+  'The last TTL returns -1. To remove a timeout without changing the value, use PERSIST.'],
+ ['When is a cache hit stale?',
+  'A cache hit means a value is available. The original data might already have changed. A shorter lifetime limits stale reads but may require more trips to the original data source.',
+  ['SET cache:stock 8', 'EXPIRE cache:stock 120', 'DEL cache:stock', 'GET cache:stock'],
+  'DEL invalidates the entry immediately. On a miss, an application usually reads the source again and caches a fresh result.']
+]

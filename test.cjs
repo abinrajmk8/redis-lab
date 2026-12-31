@@ -2,10 +2,18 @@ const {readFileSync}=require('node:fs')
 const {runInNewContext}=require('node:vm')
 const assert=require('node:assert/strict')
 const source=['redis','lessons'].map(n=>readFileSync(n+'.js','utf8')).join('\n')
-const {execute,parse,lessons}=runInNewContext(source+';\n({execute,parse,lessons})')
+const {execute,parse,lessons,notes}=runInNewContext(source+';\n({execute,parse,lessons,notes})')
 let count=0
-for(const lesson of lessons){
+assert.equal(notes.length,lessons.length)
+for(const [index,lesson] of lessons.entries()){
  const db=new Map()
+ const examples=notes[index][2]
+ const taskKeys=new Set(lesson.slice(3).map(task=>parse(task[2])[1]))
+ for(const line of examples){
+   const args=parse(line)
+   assert(!taskKeys.has(args[1]),line+' conflicts with a lesson key')
+   execute(db,args)
+ }
  for(const [, ,line,expected] of lesson.slice(3)){
    const reply=execute(db,parse(line))
    if(typeof expected==='function') assert(expected(reply),line)

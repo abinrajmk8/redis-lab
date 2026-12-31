@@ -11,7 +11,7 @@
 <button id="guide">Command guide</button>
 </header>
 <div id="layout">
-<aside><div id="progress"></div><div id="course"></div></aside>
+<aside><div id="progress"></div><div id="course"></div><h4>Next steps</h4><button id="install">Install Redis</button></aside>
 <main>
 <section id="lesson"></section>
 <section id="tools">
@@ -24,6 +24,50 @@
 <div class="foot"><span>↑ ↓ &nbsp; History</span><span><kbd>Tab</kbd> Complete</span><span><kbd>Enter</kbd> Run</span></div>
 </div>
 <div id="explorer"><div class="bar"><strong id="keyTitle"></strong><small id="count"></small><button id="reset">Reset</button></div><div id="keys"></div></div>
+</section>
+<section id="setup" hidden>
+<h5>After the course</h5>
+<h1>Install Redis locally</h1>
+<p>The lessons run in a browser simulator. To practice with a real server, choose one setup below and run the commands in <b>your computer’s terminal</b>. Your lesson data stays in the browser.</p>
+<h3>1. Choose a setup</h3>
+<details open>
+<summary>Docker · Windows, macOS or Linux</summary>
+<p>Start Docker Desktop or Docker Engine. On Windows, use Linux containers. This practice container only needs access through Docker, so it doesn’t publish a network port.</p>
+<pre>docker run -d --name redis-lab redis
+docker exec -it redis-lab redis-cli</pre>
+<p>Already created the container? Use <code>docker start redis-lab</code> if stopped, then repeat the second line.</p>
+</details>
+<details>
+<summary>macOS · Homebrew</summary>
+<p>With Homebrew installed, install Redis, start the background service and open its command-line client.</p>
+<pre>brew install redis
+brew services start redis
+redis-cli</pre>
+</details>
+<details>
+<summary>Ubuntu · Snap</summary>
+<p>On Ubuntu with Snap enabled, install the command-line tools and the Redis server, then connect locally.</p>
+<pre>sudo apt update
+sudo apt install redis-tools
+sudo snap install redis
+redis-cli</pre>
+<p>For Debian or systems without Snap, follow the <a href="https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/" target="_blank" rel="noopener">official APT instructions</a> instead.</p>
+</details>
+<h3>2. Check the connection</h3>
+<p>At the Redis prompt, enter one command at a time. Expect <code>PONG</code>, then <code>OK</code>, then <code>"hello"</code>.</p>
+<pre>PING
+SET lab:greeting hello
+GET lab:greeting</pre>
+<p>If you see “Connection refused”, check that the service is running. For Docker, check <code>docker ps</code> and connect using the Docker command above.</p>
+<h3>3. Finish your session</h3>
+<p>Enter <code>DEL lab:greeting</code> to clean up, then <code>QUIT</code> to exit the client. To stop the server, run the matching command in your computer’s terminal.</p>
+<ul>
+<li>Docker <code>docker stop redis-lab</code></li>
+<li>Homebrew <code>brew services stop redis</code></li>
+<li>Snap <code>sudo snap stop redis</code></li>
+</ul>
+<p>Refer to the <a href="https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/" target="_blank" rel="noopener">official Redis installation guide</a> for current prerequisites, other Linux distributions and configuration. Use the <a href="https://redis.io/docs/latest/commands/" target="_blank" rel="noopener">command reference</a> for full syntax and examples.</p>
+<footer><button id="backLesson">Back to lessons</button><button id="sandbox">Open playground</button></footer>
 </section>
 </main>
 </div>
