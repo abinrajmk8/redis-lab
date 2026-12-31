@@ -86,13 +86,6 @@ try{scores=JSON.parse(localStorage.getItem('redis-study')||'null')||scores}catch
 function storeScores(){
  try{localStorage.setItem('redis-study',JSON.stringify(scores))}catch{}
 }
-function practiceMenu(){
- $('study').innerHTML=`<h4>Practice</h4>
- <button data-quiz="all">${icon('GraduationCap')} Quiz center</button>
- <button data-quiz="review">${icon('RotateCcw')} Revision <small>${scores.miss.length}</small></button>
- <button data-catalog="0">${icon('Terminal')} Challenges</button>
- <button data-catalog="3">${icon('Layers')} Projects</button>`
-}
 function studyView(title,html){
  const modal=$('studyModal')
  modal.innerHTML=`<div class="bar"><strong>${title}</strong><button aria-label="Close" id="dismiss">${icon('X')}</button></div><div class="studyBody">${html}</div>`
@@ -141,7 +134,7 @@ function quiz(id){
      session.points++
      scores.miss=scores.miss.filter(x=>x!==q.id)
    }else if(!scores.miss.includes(q.id))scores.miss.push(q.id)
-   storeScores();practiceMenu();quiz(id)
+   storeScores();quiz(id)
  }
  if(q.choices)$('studyModal').querySelectorAll('[data-option]').forEach(b=>b.onclick=()=>submit(options[b.dataset.option]))
  else{

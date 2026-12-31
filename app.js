@@ -24,14 +24,17 @@ for(const item of Object.values(labs)){
 const tasks=i=>lessons[i]?.slice(3)||[]
 const done=i=>labs[i]?.step===tasks(i).length
 const expandedNotes=new Set()
+function highlight(active){
+ document.querySelectorAll('header nav button').forEach(button=>{
+   button.classList.toggle('selected',button.id===active)
+ })
+}
 function render(){
- practiceMenu()
  const total=lessons.filter((_,i)=>done(i)).length
  $('progress').innerHTML=`<strong>Course progress</strong><span>${total} / ${lessons.length}</span><progress value="${total}" max="${lessons.length}"></progress>`
  $('course').innerHTML=lessons.map(([title],i)=>
    (groups[i]?'<h4>'+groups[i]+'</h4>':'')+`<button class="${index===i?'active':''}" data-id="${i}"><i class="${done(i)?'complete':''}">${done(i)?icon('Check',13):''}</i>${title}</button>`).join('')
- $('play').classList.toggle('selected',index===-1)
- $('learn').classList.toggle('selected',index!==-1)
+ highlight(index >= 0 ? 'learn' : index === -1 ? 'play' : index >= -4 ? 'challenges' : 'projects')
  const panel=$('lesson')
  if(index<=-2)return exerciseView(-2-index)
  if(index===-1){
@@ -96,8 +99,7 @@ function toggleSetup(show){
 function showSetup(){
  toggleSetup(true)
  $('course').querySelector('.active')?.classList.remove('active')
- $('play').classList.remove('selected')
- $('learn').classList.add('selected')
+ highlight('learn')
  window.scrollTo(0,0)
 }
 $('install').insertAdjacentHTML('afterbegin',icon('Database'))

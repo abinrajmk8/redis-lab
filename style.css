@@ -103,9 +103,11 @@ header{padding:0 12px}
 main{display:flex;flex-direction:column;padding:20px;gap:18px}
 #lesson,#tools{width:100%}
 #tools{height:600px;position:static}
-header{height:58px}
-aside{top:58px}
-nav{margin-left:auto;gap:8px}
+header{height:98px;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:54px 44px}
+aside{top:98px;height:calc(100dvh - 98px)}
+nav{grid-row:2;grid-column:1/-1;min-width:0;width:100%;margin:0;gap:4px;justify-content:space-between;overflow-x:auto}
+nav button{flex-shrink:0}
+#guide{grid-column:3;grid-row:1}
 nav button{font-size:13px;gap:0}
 nav svg{display:none}
 .brand{font-size:17px;gap:4px}
@@ -140,10 +142,8 @@ details p{font-size:14px;margin:9px 0}
 #setup li{margin:8px 0}
 #setup a{color:#b82d21;text-underline-offset:3px}
 #sandbox{background:var(--red);color:white}
-#study button,.pick{width:100%;justify-content:flex-start;color:#414756;padding:10px 12px;text-align:left}
-#study small,.pick small{margin-left:auto}
-#study{border-bottom:1px solid var(--line);padding-bottom:12px}
-#study h4{margin-top:16px}
+.pick{width:100%;justify-content:flex-start;color:#414756;padding:10px 12px;text-align:left}
+.pick small{margin-left:auto}
 #studyModal{width:min(540px,94vw);max-height:85dvh}
 #studyModal .bar{position:sticky;top:0;background:white;z-index:1}
 .studyBody{padding:20px 24px}
@@ -167,4 +167,3 @@ details p{font-size:14px;margin:9px 0}
 .row .diagram small{margin:0}
 #results button span{color:#667283;font:13px var(--mono)}
 #results button span:hover{text-decoration:underline}
-@media(max-width:770px){aside{height:calc(100dvh - 58px)}}
