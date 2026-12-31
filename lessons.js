@@ -83,3 +83,36 @@ const notes = [
   ['SET cache:stock 8', 'EXPIRE cache:stock 120', 'DEL cache:stock', 'GET cache:stock'],
   'DEL invalidates the entry immediately. On a miss, an application usually reads the source again and caches a fresh result.']
 ]
+
+groups[9]='Advanced'
+lessons.push(
+ ['Pub/Sub','Send live notifications','A publisher sends messages to a channel. Only connected subscribers receive them. Here SUBSCRIBE controls a second simulated client, so you can publish from this terminal.',
+ ['Listen for news','Subscribe the listener to news.','SUBSCRIBE news'],
+ ['Send an update','Publish launch on news. Look for the listener in the explorer.','PUBLISH news launch',1],
+ ['Disconnect','Unsubscribe from news.','UNSUBSCRIBE news'],
+ ['Publish again','Publish closed on news. Expect zero recipients.','PUBLISH news closed',0]],
+ ['Transactions','Group related changes','MULTI begins a transaction. Redis queues commands until EXEC, then runs them without another client interrupting the sequence.',
+ ['Start a transaction','Run MULTI.','MULTI'],
+ ['Reserve a seat','Queue a write setting seat to booked.','SET seat booked','QUEUED'],
+ ['Count the booking','Queue an increment of bookings.','INCR bookings','QUEUED'],
+ ['Commit','Run EXEC and inspect both replies.','EXEC',r=>r.includes('OK')&&r.some(Number.isInteger)]],
+ ['Streams','Keep an event history','Streams store events in order. XADD with * assigns an ID. Clients can read earlier entries even if they were offline when the event arrived.',
+ ['Record arrival','Append action login to events with an automatic ID.','XADD events * action login'],
+ ['Record departure','Append action logout to events.','XADD events * action logout'],
+ ['Inspect history','Read events from - through +, the entire ID range.','XRANGE events - +',r=>r.length>=2]],
+ ['Pipelines','Batch network requests','A client can send commands together without waiting for each reply. PIPELINE and SEND are lab controls that model client behavior. They are not Redis server commands.',
+ ['Open a batch','Start with PIPELINE.','PIPELINE'],
+ ['Buffer a write','Set color to blue in the batch.','SET color blue','BUFFERED'],
+ ['Buffer a read','Add a read of color.','GET color','BUFFERED'],
+ ['Collect replies','Use SEND and find blue in the ordered replies.','SEND',r=>r.includes('blue')]]
+)
+notes.push(
+ ['Can a late listener catch up?','Pub/Sub delivers live messages at most once. A subscriber that disconnects can miss an update. Use a stream when replay matters.',
+ ['PUBLISH chat early','SUBSCRIBE chat','PUBLISH chat late','UNSUBSCRIBE chat'],'Only late reaches the listener. Published messages do not create keys.'],
+ ['Can I cancel changes?','DISCARD drops commands before EXEC. After EXEC, a runtime error in one command does not roll back other successful operations.',
+ ['MULTI','SET temp pending','DISCARD','GET temp'],'The write never ran. A fresh workspace returns (nil).'],
+ ['What is in an ID?','An automatic stream ID contains a millisecond timestamp and a sequence number. The sequence distinguishes entries created in the same millisecond.',
+ ['XADD audit * action save','XLEN audit','XRANGE audit - +'],'Compare the returned ID with the entry in the explorer. Reading an entry does not remove it.'],
+ ['Does batching guarantee isolation?','Pipelining reduces network round trips. Other clients may still issue commands between operations. Use a transaction when the group needs isolation.',
+ ['PIPELINE','INCR hits','GET hits','SEND'],'The replies keep request order. The simulator illustrates buffering without measuring real network latency.']
+)

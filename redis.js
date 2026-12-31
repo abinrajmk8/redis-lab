@@ -43,7 +43,7 @@ function integer(s){
  if(!/^(0|-?[1-9]\d*)$/.test(s)||!Number.isSafeInteger(+s)) throw Error('Expected a safe integer.')
  return +s
 }
-function execute(db,args){
+function single(db,args){
  expire(db)
  const [cmd,k,a,b]=args
  if(!Object.hasOwn(commands,cmd)) throw Error('Unknown or unsupported command. Type HELP for the command guide.')
@@ -118,4 +118,85 @@ function execute(db,args){
    return slice(sorted.map(([key])=>key))
  }
  }
+}
+
+const samples={
+ PING:'', SET:'city Kochi', GET:'city', DEL:'city', EXISTS:'city', TYPE:'city', DBSIZE:'',
+ INCR:'views', DECR:'views', INCRBY:'views 4', EXPIRE:'city 90', TTL:'city', PERSIST:'city',
+ HSET:'profile name Lee', HGET:'profile name', HGETALL:'profile',
+ LPUSH:'jobs first', RPUSH:'jobs last', LPOP:'jobs', RPOP:'jobs', LRANGE:'jobs 0 -1',
+ SADD:'tags news', SMEMBERS:'tags', SISMEMBER:'tags news',
+ ZADD:'scores 50 Ana', ZRANGE:'scores 0 -1', ZREVRANGE:'scores 0 0'
+}
+const basicCommands=Object.keys(commands)
+Object.assign(commands,{
+ SUBSCRIBE:['channel','Start a simulated second client listening on a channel.'],
+ PUBLISH:['channel message','Deliver to active subscribers and count recipients.'],
+ UNSUBSCRIBE:['channel','Disconnect the simulated listener from a channel.'],
+ MULTI:['','Begin a transaction. Commands wait for EXEC.'],
+ EXEC:['','Execute queued operations together and return their replies.'],
+ DISCARD:['','Cancel a transaction without executing it.'],
+ XADD:['key * field value','Append a stream entry with an automatic ID.'],
+ XLEN:['key','Count entries in a stream.'],
+ XRANGE:['key - +','Read a complete stream from oldest to newest.'],
+ PIPELINE:['','Lab control • collect a batch without sending each command.'],
+ SEND:['','Lab control • send the batch and collect ordered replies.']
+})
+Object.assign(samples,{SUBSCRIBE:'alerts',PUBLISH:'alerts hello',UNSUBSCRIBE:'alerts',
+ MULTI:'',EXEC:'',DISCARD:'',XADD:'events * action login',XLEN:'events',XRANGE:'events - +',PIPELINE:'',SEND:''})
+
+// Session state lives outside the keyspace. PIPELINE and SEND mimic client controls.
+function execute(db,args,state=db){
+ const [cmd,k,a,b,c]=args
+ if(!Object.hasOwn(commands,cmd))throw Error('Unknown or unsupported command. Type HELP for the command guide.')
+ const syntax=(cmd+' '+commands[cmd][0]).trim()
+ if(args.length!==syntax.split(' ').length)throw Error('Usage: '+syntax)
+ if(cmd==='MULTI'||cmd==='PIPELINE'){
+   if(state.mode)throw Error('Finish the current batch first.')
+   state.mode=cmd
+   state.queue=[]
+   return 'OK'
+ }
+ if(['EXEC','DISCARD','SEND'].includes(cmd)){
+   if(state.mode!==(cmd==='SEND'?'PIPELINE':'MULTI'))throw Error('No matching batch open.')
+   const pending=state.queue
+   state.mode=null
+   state.queue=[]
+   if(cmd==='DISCARD')return 'OK'
+   return pending.map(item=>{
+     try{return execute(db,item,state)??null}catch(error){return 'Error: '+error.message}
+   })
+ }
+ if(state.mode){
+   state.queue.push(args)
+   return state.mode==='MULTI'?'QUEUED':'BUFFERED'
+ }
+ if(['SUBSCRIBE','UNSUBSCRIBE','PUBLISH'].includes(cmd)){
+   state.listeners??=[]
+   if(cmd==='SUBSCRIBE'&&!state.listeners.includes(k))state.listeners.push(k)
+   if(cmd==='UNSUBSCRIBE')state.listeners=state.listeners.filter(name=>name!==k)
+   if(cmd!=='PUBLISH')return state.listeners.length
+   if(!state.listeners.includes(k))return 0
+   state.message=[k,a]
+   return 1
+ }
+ if(['XADD','XLEN','XRANGE'].includes(cmd)){
+   expire(db)
+   const row=db.get(k)
+   if(row&&row.type!=='stream')throw Error('WRONGTYPE • Expected a stream.')
+   const entries=row?.value??[]
+   if(cmd==='XLEN')return entries.length
+   if(cmd==='XRANGE'){
+     if(a!=='-'||b!=='+')throw Error('Usage: XRANGE key - +')
+     return entries
+   }
+   if(a!=='*')throw Error('Use * for an automatic ID.')
+   const [ms,seq]=(entries.at(-1)?.[0]||'0-0').split('-').map(Number)
+   const now=Date.now()
+   const id=now>ms?now+'-0':ms+'-'+(seq+1)
+   entries.push([id,[b,c]])
+   db.set(k,{...row,type:'stream',value:entries})
+   return id
+ }
+ return single(db,args)
 }
