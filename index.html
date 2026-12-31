@@ -8,10 +8,10 @@
 <button id="menu" aria-label="Toggle lessons"></button>
 <strong class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#bb2422" d="M1 22l17-7 17 7v5l-17 8-17-8z"/><path fill="#e43228" d="M1 15l17-7 17 7v5l-17 8-17-8z"/><path fill="#ff4938" d="M1 9l17-8 17 8v4l-17 8-17-8z"/><path fill="white" d="M10 10l6-3 8 3-6 3z"/></svg>Redis Lab</strong>
 <nav><button id="learn">Learn</button><button id="play">Playground</button></nav>
-<button id="guide">Command guide</button>
+<button id="guide">Command cheat sheet</button>
 </header>
 <div id="layout">
-<aside><div id="progress"></div><div id="course"></div><h4>Next steps</h4><button id="install">Install Redis</button></aside>
+<aside><div id="progress"></div><div id="study"></div><div id="course"></div><h4>Next steps</h4><button id="install">Install Redis</button></aside>
 <main>
 <section id="lesson"></section>
 <section id="tools">
@@ -59,6 +59,11 @@ redis-cli</pre>
 SET lab:greeting hello
 GET lab:greeting</pre>
 <p>If you see “Connection refused”, check that the service is running. For Docker, check <code>docker ps</code> and connect using the Docker command above.</p>
+<details>
+<summary>Optional · Run the playground on real Redis</summary>
+<p>On Linux or macOS, check that <code>redis-server --version</code> works in your shell. From the project folder, run <code>python3 live.py</code> and open <a href="http://127.0.0.1:5174">the local live app</a>. Select Playground, then Connect to real Redis.</p>
+<p>The app starts an isolated Redis process for basic commands. It does not connect to the instance you installed above. Stop the Python server with Ctrl+C to discard all live data. The simulator and quizzes continue to use browser storage, which is separate for each port.</p>
+</details>
 <h3>3. Finish your session</h3>
 <p>Enter <code>DEL lab:greeting</code> to clean up, then <code>QUIT</code> to exit the client. To stop the server, run the matching command in your computer’s terminal.</p>
 <ul>
@@ -71,6 +76,7 @@ GET lab:greeting</pre>
 </section>
 </main>
 </div>
-<dialog><div class="bar"><strong>Command guide</strong><button id="closeGuide" aria-label="Close"></button></div><input type="search" id="search" placeholder="Search commands..." aria-label="Search commands"><div id="results"></div></dialog>
-<script src="icons.js"></script><script src="redis.js"></script><script src="lessons.js"></script><script src="app.js"></script>
+<dialog><div class="bar"><strong>Command cheat sheet</strong><button id="closeGuide" aria-label="Close"></button></div><input type="search" id="search" placeholder="Search commands..." aria-label="Search commands"><div id="results"></div></dialog>
+<dialog id="studyModal"></dialog>
+<script src="icons.js"></script><script src="redis.js"></script><script src="lessons.js"></script><script src="practice.js"></script><script src="app.js"></script>
 </html>

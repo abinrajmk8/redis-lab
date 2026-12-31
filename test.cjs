@@ -11,7 +11,7 @@ for(const [index,lesson] of lessons.entries()){
  const taskKeys=new Set(lesson.slice(3).map(task=>parse(task[2])[1]))
  for(const line of examples){
    const args=parse(line)
-   assert(!taskKeys.has(args[1]),line+' conflicts with a lesson key')
+   assert(!args[1]||!taskKeys.has(args[1]),line+' conflicts with a lesson key')
    execute(db,args)
  }
  for(const [, ,line,expected] of lesson.slice(3)){
@@ -43,3 +43,38 @@ assert(run('TTL key')>0)
 run('SET key 20')
 assert.equal(run('TTL key'),-1)
 console.log(lessons.length+' lessons and '+count+' tasks passed, including additional error and expiry checks.')
+
+const practice=readFileSync('practice.js','utf8').split("document.addEventListener('click'")[0]
+const {bank,correct,exercises,samples,commands}=runInNewContext(source+';\n'+practice+';\n({bank,correct,exercises,samples,commands})')
+assert.equal(bank.length,lessons.length*5)
+for(const q of bank){
+ assert(correct(q,q.answer))
+ assert(!correct(q,'wrong answer'))
+ if(q.choices)assert.equal(new Set(q.choices).size,3,q.prompt)
+ if(q.kind.startsWith('Predict')){
+   const db=new Map()
+   const result=q.prompt.split('|').map(line=>execute(db,parse(line))).at(-1)
+   assert.equal(result==null?'(nil)':JSON.stringify(result),q.answer,q.prompt)
+ }
+}
+for(const cmd in commands)assert(Object.hasOwn(samples,cmd))
+const solutions=[
+ 'SADD visitors Jo|SADD visitors Lee|SADD visitors Jo',
+ 'RPOP line',
+ 'MULTI|SET status live|INCR releases|EXEC',
+ 'HSET cart:7 pen 1|HSET cart:7 book 2|HSET cart:7 pen 3',
+ 'ZADD scores 18 Ana|ZADD scores 25 Mo|ZREVRANGE scores 0 0',
+ 'INCR calls|EXPIRE calls 60|INCR calls|INCR calls',
+ 'RPUSH jobs email|RPUSH jobs resize|LPOP jobs',
+ 'SET session:7 active|EXPIRE session:7 300|TTL session:7|DEL session:7',
+ 'GET product:1|SET product:1 notebook|EXPIRE product:1 120|GET product:1'
+]
+exercises.forEach(([name,,checks,seed=[]],i)=>{
+ const db=new Map()
+ seed.forEach(line=>execute(db,parse(line)))
+ assert(!checks.every(([,test])=>test(db,[])),name)
+ const actions=solutions[i].split('|')
+ actions.forEach(line=>execute(db,parse(line)))
+ assert(checks.every(([,test])=>test(db,actions)),name)
+})
+console.log(bank.length+' questions and '+exercises.length+' exercises passed.')

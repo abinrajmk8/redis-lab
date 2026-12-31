@@ -6,7 +6,8 @@ for(const [id,name] of Object.entries({guide:'BookOpen',learn:'GraduationCap',pl
 $('termTitle').innerHTML=icon('Terminal')+'Terminal'
 $('keyTitle').innerHTML=icon('Database')+'Key explorer'
 $('run').innerHTML+=' ↵'
-let index,lab,last=0,cursor
+let index,lab,last=0,cursor,live=false,busy=false
+const realLab={db:new Map(),log:[],history:[]}
 const labs={}
 try{Object.assign(labs,JSON.parse(localStorage.getItem('redis-lab-v1')||'{}'))}catch{}
 function save(){
@@ -24,20 +25,25 @@ const tasks=i=>lessons[i]?.slice(3)||[]
 const done=i=>labs[i]?.step===tasks(i).length
 const expandedNotes=new Set()
 function render(){
+ practiceMenu()
  const total=lessons.filter((_,i)=>done(i)).length
  $('progress').innerHTML=`<strong>Course progress</strong><span>${total} / ${lessons.length}</span><progress value="${total}" max="${lessons.length}"></progress>`
  $('course').innerHTML=lessons.map(([title],i)=>
    (groups[i]?'<h4>'+groups[i]+'</h4>':'')+`<button class="${index===i?'active':''}" data-id="${i}"><i class="${done(i)?'complete':''}">${done(i)?icon('Check',13):''}</i>${title}</button>`).join('')
- $('play').classList.toggle('selected',index<0)
- $('learn').classList.toggle('selected',index>=0)
+ $('play').classList.toggle('selected',index===-1)
+ $('learn').classList.toggle('selected',index!==-1)
  const panel=$('lesson')
- if(index<0){
+ if(index<=-2)return exerciseView(-2-index)
+ if(index===-1){
  panel.innerHTML='<h5>Sandbox</h5><h1>Playground</h1><p>Try any supported command in this separate workspace. Select an example to load it in the terminal.</p><h3>Try a command</h3>'+['SET city Kochi','GET city','INCR visits','RPUSH queue task','LRANGE queue 0 -1','DBSIZE'].map(c=>`<button class="example" data-fill="${c}">${c}${icon('ArrowRight')}</button>`).join('')
+ panel.insertAdjacentHTML('beforeend',`<button id="connect">${live?'Return to simulator':'Connect to real Redis'}</button>
+ <p id="connection">${live?'Live practice server · basic commands only. Data disappears when the Python server stops.':'Optional · Run python3 live.py from the project folder and open http://127.0.0.1:5174. Requires redis-server on Linux or macOS.'}</p>`)
+ $('connect').onclick=connect
  return
  }
  const [,title,intro]=lessons[index],list=tasks(index)
  const [question,explanation,examples,outcome]=notes[index]
- panel.innerHTML=`<h5>Lesson 0${index+1} <span>/</span> 09</h5><h1>${title}</h1>
+ panel.innerHTML=`<h5>Lesson ${String(index+1).padStart(2,"0")} <span>/</span> ${lessons.length}</h5><h1>${title}</h1>
  <img src="stack.svg" alt=""><p>${intro}</p>
  <details id="more" ${expandedNotes.has(index)?'open':''}>
  <summary>Learn more</summary>
@@ -52,6 +58,7 @@ function render(){
  <div class="hint" hidden>${commands[solution.split(' ')[0]][1]}<br>Click to load this example.
  <button class="example" data-fill="${solution}">${solution}${icon('ArrowRight',14)}</button></div></div>
  <button title="Show command hint" data-hint="${i}">${icon('Lightbulb')}</button></article>`).join('')}
+ <button id="quizLesson" data-quiz="${index}">${icon('GraduationCap')} Take lesson quiz · 5 questions</button>
  <footer><button id="previous" ${index?'':'disabled'}>${icon('ArrowLeft')} Previous</button>
  <button id="next" ${done(index)?'':'disabled'}>${index===lessons.length-1?'Install Redis':'Next lesson'}${icon('ArrowRight')}</button></footer>`
  $('more').ontoggle=e=>{
@@ -65,14 +72,17 @@ function render(){
 function keys(){
  expire(lab.db)
  $('count').textContent=lab.db.size
- const html=lab.db.size?[...lab.db].map(([key,{type,value,until}])=>{
+ const status=(lab.mode?'<div class="row">'+lab.mode+' · '+lab.queue.length+' pending</div>':'')+
+ (lab.listeners?.length?'<div class="row">Listening · '+esc(lab.listeners.join(', '))+'</div>':'')+
+ (lab.message?'<div class="row">Last delivery · '+esc(lab.message.join(' → '))+'</div>':'')
+ const html=status+(lab.db.size?[...lab.db].map(([key,{type,value,until}])=>{
  const data=typeof value==='string'?value:[...value]
- return `<div class="row"><b>${esc(key)||'""'}</b><small>${type}</small>${until?Math.ceil((until-Date.now())/1000)+'s':''}<code>${esc(JSON.stringify(data))}</code></div>`
- }).join(''):`<div class="empty">${icon('Box',32)}<b>No keys yet</b>Keys you create will appear here.</div>`
+ return `<div class="row"><b>${esc(key)||'""'}</b><small>${type}</small>${until?Math.ceil((until-Date.now())/1000)+'s':''}<div class="diagram">${visual(type,data)}</div></div>`
+ }).join(''):`<div class="empty">${icon('Box',32)}<b>No keys yet</b>Keys you create will appear here.</div>`)
  if($('keys').innerHTML!==html)$('keys').innerHTML=html
 }
 function terminal(){
- $('output').innerHTML='<div class="welcome">Redis Lab <span>·</span> Local simulator<br>Type <em>HELP</em> for available commands.</div>'+lab.log.map(([line,response,error,note])=>`<div class="line"><em>redis &gt;</em> ${esc(line)}</div><div class="${error?'error':'reply'}">${esc(response)}</div>${note?'<div class="note">'+note+'</div>':''}`).join('')
+ $('output').innerHTML='<div class="welcome">Redis Lab <span>·</span> '+(live?'Live Redis':'Local simulator')+'<br>Type <em>HELP</em> for available commands.</div>'+lab.log.map(([line,response,error,note])=>`<div class="line"><em>redis &gt;</em> ${esc(line)}</div><div class="${error?'error':'reply'}">${esc(response)}</div>${note?'<div class="note">'+note+'</div>':''}`).join('')
  $('screen').scrollTop=$('screen').scrollHeight
  cursor=lab.history.length
 }
@@ -96,13 +106,38 @@ $('backLesson').onclick=()=>openLab(last)
 $('sandbox').onclick=()=>openLab(-1)
 function openLab(i){
  toggleSetup(false)
+ live=false
  index=i
  if(i>=0)last=i
  lab=labs[i]??={step:0,db:new Map(),log:[],history:[]}
  document.body.classList.remove('drawer')
  input.value=''
+ delete input.dataset.example
  render();keys();terminal()
  window.scrollTo(0,0)
+}
+async function requestLive(args){
+ const response=await fetch('/command',{method:'POST',headers:{'Content-Type':'application/json','X-Redis-Lab':'practice'},body:JSON.stringify(args)})
+ if(!response.ok)throw Error('Open http://127.0.0.1:5174 after starting python3 live.py.')
+ const data=await response.json()
+ if(data.error)throw Error(data.error)
+ if(!Array.isArray(data.keys))throw Error('Unexpected server response')
+ realLab.db=new Map(data.keys.map(([key,type,value,ttl])=>[key,{type,value,until:ttl>=0?Date.now()+ttl:null}]))
+ return data.reply
+}
+async function connect(){
+ if(live)return openLab(-1)
+ const button=$('connect')
+ button.disabled=true
+ try{
+   await requestLive(['PING'])
+   if(button!==$('connect'))return
+   live=true
+   lab=realLab
+   render();keys();terminal()
+ }catch{
+   if(button===$('connect'))$('connection').textContent='Connection failed. Install redis-server, run python3 live.py and open http://127.0.0.1:5174 in your browser.'
+ }finally{button.disabled=false}
 }
 function format(cmd,v){
  if(v==null)return '(nil)'
@@ -110,20 +145,37 @@ function format(cmd,v){
  if(typeof v==='number')return '(integer) '+v
  return ['PING','SET','TYPE'].includes(cmd)?v:JSON.stringify(v)
 }
-document.querySelector('form').onsubmit=e=>{
+document.querySelector('form').onsubmit=async e=>{
  e.preventDefault()
  const line=input.value.trim()
- if(!line)return
+ const optional=input.dataset.example===line;delete input.dataset.example
+ if(!line||busy)return
  input.value=''
  if(/^help$/i.test(line))return $('guide').click()
  if(/^clear$/i.test(line))return $('clear').click()
  lab.history.push(line)
  let reply,error=false,note=''
  try{
- const args=parse(line),result=execute(lab.db,args)
+ const args=parse(line)
+ const pending=lab.queue
+ let result
+ if(live){
+   if(!basicCommands.includes(args[0]))throw Error('Use HELP for supported live commands.')
+   busy=true
+   try{result=await requestLive(args)}
+   catch(err){if(!live)return;throw err}
+   finally{busy=false}
+   if(!live)return
+ }else result=execute(lab.db,args,lab)
+ if(index<=-2){
+   if(args[0]==='EXEC')lab.actions.push('MULTI',...pending.map(item=>item.join(' ')),'EXEC')
+   else if(!lab.mode)lab.actions.push(args.join(' '))
+   exerciseView(-2-index)
+ }
  reply=format(args[0],result)
- const task=tasks(index)[lab.step]
- if(task && JSON.stringify(args)===JSON.stringify(parse(task[2]))){
+ const task=optional?null:tasks(index)[lab.step]
+ const buffered=['QUEUED','BUFFERED'].includes(result)&&lab.mode
+ if(task && (!buffered||task[3]===result) && JSON.stringify(args)===JSON.stringify(parse(task[2]))){
  const expected=task[3]
  if(typeof expected==='function'?expected(result):task.length===3||JSON.stringify(result)===JSON.stringify(expected)){
  lab.step++
@@ -145,14 +197,18 @@ input.onkeydown=e=>{
  input.value=lab.history[cursor]||''
  }
  if(e.key==='Tab'&&!e.shiftKey&&input.value){
- const matches=Object.keys(commands).filter(k=>k.startsWith(input.value.toUpperCase()))
+ const matches=(live?basicCommands:Object.keys(commands)).filter(k=>k.startsWith(input.value.toUpperCase()))
  if(matches.length===1){e.preventDefault();input.value=matches[0]+' '}
  }
 }
 $('screen').onclick=()=>{if(!window.getSelection().toString())input.focus()}
 $('clear').onclick=()=>{lab.log=[];terminal();save();input.focus()}
-$('reset').onclick=()=>{
+$('reset').onclick=async()=>{
  if(confirm('Delete keys, history and task progress in this workspace?')){
+ if(live){
+   try{await requestLive(['RESETLAB']);realLab.log=[];realLab.history=[];keys();terminal()}catch(err){alert(err.message)}
+   return
+ }
  delete labs[index];openLab(index);save()
  }
 }
@@ -169,7 +225,7 @@ $('play').onclick=()=>openLab(-1)
 $('guide').onclick=()=>{$('search').value='';guide();dialog.showModal();$('search').focus()}
 $('closeGuide').onclick=()=>dialog.close()
 function guide(){
- $('results').innerHTML=Object.entries(commands).filter(([cmd,[syntax,text]])=>(cmd+' '+text).toLowerCase().includes($('search').value.toLowerCase())).map(([cmd,[syntax,text]])=>`<button data-fill="${cmd} "><code>${cmd} ${syntax}</code>${text}</button>`).join('')||'No commands found.'
+ $('results').innerHTML=Object.entries(commands).filter(([cmd,[syntax,text]])=>(!live||basicCommands.includes(cmd))&&(cmd+' '+syntax+' '+text+' '+samples[cmd]).toLowerCase().includes($('search').value.toLowerCase())).map(([cmd,[syntax,text]])=>`<button data-fill="${cmd} ${samples[cmd]}"><code>${cmd} ${syntax}</code>${text}<span>Try · ${cmd} ${samples[cmd]}</span></button>`).join('')||'No commands found.'
 }
 $('search').oninput=guide
 document.onclick=e=>{
@@ -182,7 +238,7 @@ document.onclick=e=>{
  example.hidden=!example.hidden
  btn.title=example.hidden?'Show command hint':'Hide hint'
  }
- if(fill){dialog.close();if(!$("setup").hidden)openLab(-1);input.value=fill;input.focus();input.scrollIntoView({block:'nearest'})}
+ if(fill){dialog.close();if(!$("setup").hidden)openLab(-1);input.value=fill;input.dataset.example=btn.closest('#more')?fill:'';input.focus();input.scrollIntoView({block:'nearest'})}
 }
 openLab(Math.max(0,lessons.findIndex((_,i)=>!done(i))))
 setInterval(keys,1000)
