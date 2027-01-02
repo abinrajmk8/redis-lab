@@ -5,8 +5,7 @@ const input=$('input'), dialog=document.querySelector('dialog')
 for(const [id,name] of Object.entries({guide:'BookOpen',learn:'GraduationCap',play:'SquareTerminal',clear:'Trash2',expand:'Maximize2',closeGuide:'X',menu:'Menu',reset:'RotateCcw'})) $(id).insertAdjacentHTML('afterbegin',icon(name))
 $('termTitle').innerHTML=icon('Terminal')+'Terminal'
 $('keyTitle').innerHTML=icon('Database')+'Key explorer'
-$('run').innerHTML+=' ↵'
-let index,lab,last=0,cursor,live=false,busy=false
+let index,lab,last=0,lastChallenge=-2,cursor,live=false,busy=false
 const realLab={db:new Map(),log:[],history:[]}
 const labs={}
 try{Object.assign(labs,JSON.parse(localStorage.getItem('redis-lab-v1')||'{}'))}catch{}
@@ -29,12 +28,35 @@ function highlight(active){
    button.classList.toggle('selected',button.id===active)
  })
 }
-function render(){
- const total=lessons.filter((_,i)=>done(i)).length
- $('progress').innerHTML=`<strong>Course progress</strong><span>${total} / ${lessons.length}</span><progress value="${total}" max="${lessons.length}"></progress>`
+function sidebarRow(title, attribute, id, active, complete){
+ return `<button data-${attribute}="${id}"${active?' class="active" aria-current="true"':''}${complete?` aria-label="${esc(title)} (Completed)"`:''}><i class="${complete?'complete':''}" aria-hidden="true">${complete?icon('Check',13):''}</i>${esc(title)}</button>`
+}
+function sidebarProgress(label, completed, total){
+ const progress=$('progress')
+ progress.hidden=false
+ progress.innerHTML=`<strong>${label}</strong><span>${completed} / ${total}</span><progress aria-label="${label}" value="${completed}" max="${total}"></progress>`
+}
+function renderSidebar(section){
+ const course=$('course')
+ const showLessons=section==='learn'||section==='play'
+ $('nextSteps').hidden=!showLessons
+ if(section==='challenges'){
+   const completed=exercises.filter((_,i)=>labs[-2-i]?.passed).length
+   sidebarProgress('Challenge progress',completed,exercises.length)
+   course.innerHTML='<h4>Challenges</h4>'+exercises.map(([title],i)=>{
+     const id=-2-i
+     return sidebarRow(title,'id',id,index===id,labs[id]?.passed)
+   }).join('')
+   return
+ }
+ sidebarProgress('Course progress',lessons.filter((_,i)=>done(i)).length,lessons.length)
  $('course').innerHTML=lessons.map(([title],i)=>
-   (groups[i]?'<h4>'+groups[i]+'</h4>':'')+`<button class="${index===i?'active':''}" data-id="${i}"><i class="${done(i)?'complete':''}">${done(i)?icon('Check',13):''}</i>${title}</button>`).join('')
- highlight(index >= 0 ? 'learn' : index === -1 ? 'play' : index >= -4 ? 'challenges' : 'projects')
+   (groups[i]?'<h4>'+groups[i]+'</h4>':'')+sidebarRow(title,'id',i,index===i,done(i))).join('')
+}
+function render(){
+ const section=index>=0?'learn':index===-1?'play':'challenges'
+ renderSidebar(section)
+ highlight(section)
  const panel=$('lesson')
  if(index<=-2)return exerciseView(-2-index)
  if(index===-1){
@@ -90,6 +112,8 @@ function terminal(){
  cursor=lab.history.length
 }
 function toggleSetup(show){
+ $('projectPanel').hidden=true
+ $('quizPanel').hidden=true
  $('setup').hidden=!show
  $('lesson').hidden=show
  $('tools').hidden=show
@@ -98,6 +122,7 @@ function toggleSetup(show){
 }
 function showSetup(){
  toggleSetup(true)
+ renderSidebar('learn')
  $('course').querySelector('.active')?.classList.remove('active')
  highlight('learn')
  window.scrollTo(0,0)
@@ -111,6 +136,7 @@ function openLab(i){
  live=false
  index=i
  if(i>=0)last=i
+ if(i<=-2)lastChallenge=i
  lab=labs[i]??={step:0,db:new Map(),log:[],history:[]}
  document.body.classList.remove('drawer')
  input.value=''
@@ -172,7 +198,9 @@ document.querySelector('form').onsubmit=async e=>{
  if(index<=-2){
    if(args[0]==='EXEC')lab.actions.push('MULTI',...pending.map(item=>item.join(' ')),'EXEC')
    else if(!lab.mode)lab.actions.push(args.join(' '))
+   const wasPassed=lab.passed
    exerciseView(-2-index)
+   if(lab.passed!==wasPassed)renderSidebar('challenges')
  }
  reply=format(args[0],result)
  const task=optional?null:tasks(index)[lab.step]
@@ -224,6 +252,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open){docum
 $('menu').onclick=()=>document.body.classList.toggle('drawer')
 $('learn').onclick=()=>openLab(last)
 $('play').onclick=()=>openLab(-1)
+$('challenges').onclick=()=>{
+ if(!$('challenges').classList.contains('selected'))openLab(lastChallenge)
+ document.body.classList.add('drawer')
+}
+$('projects').onclick=()=>openProject()
 $('guide').onclick=()=>{$('search').value='';guide();dialog.showModal();$('search').focus()}
 $('closeGuide').onclick=()=>dialog.close()
 function guide(){
@@ -240,7 +273,7 @@ document.onclick=e=>{
  example.hidden=!example.hidden
  btn.title=example.hidden?'Show command hint':'Hide hint'
  }
- if(fill){dialog.close();if(!$("setup").hidden)openLab(-1);input.value=fill;input.dataset.example=btn.closest('#more')?fill:'';input.focus();input.scrollIntoView({block:'nearest'})}
+ if(fill){dialog.close();if($('tools').hidden)openLab(-1);input.value=fill;input.dataset.example=btn.closest('#more')?fill:'';input.focus();input.scrollIntoView({block:'nearest'})}
 }
 openLab(Math.max(0,lessons.findIndex((_,i)=>!done(i))))
 setInterval(keys,1000)

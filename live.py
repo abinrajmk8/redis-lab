@@ -10,7 +10,7 @@ from pathlib import Path
 from mimetypes import guess_type
 
 ROOT = Path(__file__).resolve().parent
-ASSETS = set("index.html style.css icons.js redis.js lessons.js practice.js app.js stack.svg".split())
+ASSETS = set("index.html style.css icons.js redis.js lessons.js practice.js projects.js app.js stack.svg".split())
 HOST = "127.0.0.1:5174"
 ARITY = {name: n for n, names in enumerate([
     'PING DBSIZE RESETLAB',

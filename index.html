@@ -5,26 +5,28 @@
 <title>Redis Lab · Learn by doing</title>
 <link rel="stylesheet" href="style.css">
 <header>
-<button id="menu" aria-label="Toggle lessons"></button>
+<button id="menu" aria-label="Toggle sidebar"></button>
 <strong class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#bb2422" d="M1 22l17-7 17 7v5l-17 8-17-8z"/><path fill="#e43228" d="M1 15l17-7 17 7v5l-17 8-17-8z"/><path fill="#ff4938" d="M1 9l17-8 17 8v4l-17 8-17-8z"/><path fill="white" d="M10 10l6-3 8 3-6 3z"/></svg>Redis Lab</strong>
 <nav aria-label="Main navigation">
 <button id="learn">Learn</button><button id="play">Playground</button>
-<button id="quizzes" data-quiz="all" aria-haspopup="dialog">Quizzes</button>
-<button id="challenges" data-catalog="0" aria-haspopup="dialog">Challenges</button>
-<button id="projects" data-catalog="3" aria-haspopup="dialog">Projects</button>
+<button id="quizzes" data-quiz="all">Quizzes</button>
+<button id="challenges">Challenges</button>
+<button id="projects">Projects</button>
 </nav>
 <button id="guide">Command cheat sheet</button>
 </header>
 <div id="layout">
-<aside><div id="progress"></div><div id="course"></div><h4>Next steps</h4><button id="install">Install Redis</button></aside>
+<aside><div id="progress"></div><div id="course"></div><div id="nextSteps"><h4>Next steps</h4><button id="install">Install Redis</button></div></aside>
 <main>
 <section id="lesson"></section>
+<div id="projectStatus" role="status"></div><section id="projectPanel" aria-label="Project guide" hidden></section>
+<section id="quizPanel" hidden></section>
 <section id="tools">
 <div id="terminal">
 <div class="bar"><strong id="termTitle"></strong><span class="status">Ready</span><button id="clear" title="Clear terminal"></button><button id="expand" title="Toggle full screen"></button></div>
 <div id="screen">
 <div id="output" role="log"></div>
-<form><label for="input">redis &gt;</label><input id="input" aria-label="Redis command" placeholder="Type a command..." autocomplete="off" spellcheck="false" autocapitalize="off"><button id="run">Run</button></form>
+<form><label for="input">redis &gt;</label><input id="input" aria-label="Redis command" placeholder="Type a command..." autocomplete="off" spellcheck="false" autocapitalize="off"></form>
 </div>
 <div class="foot"><span>↑ ↓ &nbsp; History</span><span><kbd>Tab</kbd> Complete</span><span><kbd>Enter</kbd> Run</span></div>
 </div>
@@ -82,6 +84,5 @@ GET lab:greeting</pre>
 </main>
 </div>
 <dialog><div class="bar"><strong>Command cheat sheet</strong><button id="closeGuide" aria-label="Close"></button></div><input type="search" id="search" placeholder="Search commands..." aria-label="Search commands"><div id="results"></div></dialog>
-<dialog id="studyModal"></dialog>
-<script src="icons.js"></script><script src="redis.js"></script><script src="lessons.js"></script><script src="practice.js"></script><script src="app.js"></script>
+<script src="icons.js"></script><script src="redis.js"></script><script src="lessons.js"></script><script src="practice.js"></script><script src="projects.js"></script><script src="app.js"></script>
 </html>

@@ -19,7 +19,8 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Stop the server with Ctrl+C
 - **Learn** opens the lesson list. Start with `PING`, press Enter, and follow the tasks. The lightbulb loads a hint, and **Learn more** contains optional examples.
 - **Playground** gives you a separate workspace for experimenting with commands.
 - **Quizzes** includes lesson quizzes, output predictions, a final assessment, and Revision for missed questions.
-- **Challenges** and **Projects** provide independent exercises with acceptance checks that update as you run commands.
+- **Challenges** provides independent exercises with expected results and acceptance checks that update as you run commands.
+- **Projects** opens Redis Box Office, a 22-hour guided build using Node.js, Express, and Docker. Run the examples on your computer and check each result in the guide to save progress in your browser.
 - **Command cheat sheet** lists supported syntax and loads example commands. Use Up and Down for history and Tab for completion. `CLEAR` clears the transcript, while **Reset** clears the current workspace.
 
 Progress and practice data live in browser storage. Use the same browser profile and URL to resume. In simulator mode, `SUBSCRIBE` controls a simulated second client, and `PIPELINE` and `SEND` are lab controls.

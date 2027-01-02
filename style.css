@@ -17,7 +17,7 @@ nav .selected{color:var(--red);border-color:currentColor}
 #guide{margin-left:auto;font-size:13px}
 #layout{display:grid;grid-template-columns:var(--side) 1fr}
 aside{height:calc(100dvh - 68px);position:sticky;top:68px;background:#f8f9fb;border-right:1px solid var(--line);padding:30px 15px;overflow:auto}
-#progress{padding:0 11px 24px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+#progress:not([hidden]){padding:0 11px 24px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
 #progress span{color:var(--muted);font-size:13px}
 progress{grid-column:span 2;appearance:none;width:100%;height:6px;border:0;background:#e6e8ed;border-radius:9px;overflow:hidden}
 progress::-webkit-progress-bar{background:#e6e8ed}
@@ -51,8 +51,8 @@ article>button{padding:5px;color:#828895;margin-top:-2px}
 article>button:hover{color:#97610c;background:#fff1cd}
 .example{width:100%;text-align:left;justify-content:space-between;color:#363d4d;background:#f6f7fa;margin-top:10px;padding:10px}
 footer{justify-content:space-between;margin-top:24px}
-#next,#run{background:var(--red);color:white;border-color:transparent}
-#next:enabled:hover,#run:hover{background:#be2a1d}
+#next{background:var(--red);color:white;border-color:transparent}
+#next:enabled:hover{background:#be2a1d}
 #tools{position:sticky;top:100px;display:grid;grid-template-rows:minmax(335px,1.7fr) minmax(210px,1fr);gap:20px;height:calc(100dvh - 140px);min-height:565px}
 #terminal,#explorer{border-radius:13px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 2px 5px #17213408}
 #terminal{background:#191d26;color:#f2f4fa;--line:#333843}
@@ -60,8 +60,8 @@ footer{justify-content:space-between;margin-top:24px}
 .bar button{padding:6px;color:var(--muted);font-size:13px}
 .bar button:first-of-type{margin-left:auto}
 #terminal .bar{background:#222731}
-#terminal button:not(#run){color:#afb6c3}
-#terminal button:not(#run):hover{background:#383e4a}
+#terminal button{color:#afb6c3}
+#terminal button:hover{background:#383e4a}
 .status{display:flex;align-items:center;gap:6px;color:#a7afbd;font-size:12px;margin-left:7px}
 .status:before{content:"";width:7px;height:7px;border-radius:50%;background:#5cd6a5}
 #screen{overflow:auto;padding:21px;flex:1;font:14px/1.7 var(--mono);cursor:text;scrollbar-color:#454956 transparent}
@@ -75,7 +75,6 @@ em,.note,label{color:#75dab2;font-style:normal}
 form{margin-top:12px}
 form input{flex:1;width:0;outline:none;background:none;caret-color:#75dab2;border:none}
 form input::placeholder{color:#969eaf}
-#run{font:600 13px Arial}
 .foot{border-top:1px solid var(--line);color:#afb6c4;min-height:43px;font-size:12px;padding:0 20px;gap:22px}
 kbd{font:inherit;color:#ced3db}
 .full{position:fixed;inset:0;z-index:5;border-radius:0!important}
@@ -143,13 +142,10 @@ details p{font-size:14px;margin:9px 0}
 #setup a{color:#b82d21;text-underline-offset:3px}
 #sandbox{background:var(--red);color:white}
 .pick{width:100%;justify-content:flex-start;color:#414756;padding:10px 12px;text-align:left}
-.pick small{margin-left:auto}
-#studyModal{width:min(540px,94vw);max-height:85dvh}
-#studyModal .bar{position:sticky;top:0;background:white;z-index:1}
-.studyBody{padding:20px 24px}
-.studyBody h2{font-size:20px;line-height:1.35;letter-spacing:-.45px}
-.studyBody progress{margin:14px 0}
-.studyBody pre{padding:18px;background:#202530;color:#8ce6c3;border-radius:8px;line-height:1.8;white-space:pre-wrap}
+#quizPanel{grid-column:1 / -1;width:100%;max-width:640px}
+#quizPanel h2{font-size:20px;line-height:1.35;letter-spacing:-.45px}
+#quizPanel progress{margin:14px 0}
+#quizPanel pre{padding:18px;background:#202530;color:#8ce6c3;border-radius:8px;line-height:1.8;white-space:pre-wrap}
 .pick{border:1px solid var(--line);margin-bottom:8px;padding:13px}
 .pick:disabled{opacity:1}
 .pick.right{background:#e4f7ef;border-color:#48a67e}
@@ -167,3 +163,31 @@ details p{font-size:14px;margin:9px 0}
 .row .diagram small{margin:0}
 #results button span{color:#667283;font:13px var(--mono)}
 #results button span:hover{text-decoration:underline}
+
+/* Guided projects */
+#projectPanel{grid-column:1/-1;width:100%;max-width:800px;min-width:0;margin:auto;padding-bottom:40px;overflow-wrap:anywhere}
+#projectPanel h1{margin:6px 0 12px}
+#projectPanel h2{font-size:22px;margin:28px 0 0;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#projectPanel h2 span,.projectMeta{color:#555f70;font-size:14px;font-weight:500}
+.projectMeta{color:#a12d24;font-weight:600}
+#course label,#projectPanel label[for]{display:block;font-weight:600;margin:18px 0 6px}
+#course select,#projectPanel select{width:100%;font:inherit;color:var(--ink);background:white;border:1px solid #838c99;border-radius:7px;padding:10px}
+#projectPanel a{color:#ad3025;text-underline-offset:3px}
+.projectTask{padding:24px 0;border-bottom:1px solid var(--line)}
+.projectTask h3{margin:0;font-size:18px}
+.projectTask p{line-height:1.65;color:#404959}
+.projectCode{overflow:hidden;background:#191d26;color:#f3f6fb;border-radius:9px;margin:14px 0}
+.projectCode>div{display:flex;align-items:center;justify-content:space-between;background:#292f3b;font-weight:600;padding:3px 10px 3px 16px}
+.projectCode button:hover{background:#40495a}
+.projectCode pre{padding:16px;margin:0;overflow:auto;max-height:55vh;font:14px/1.65 var(--mono);tab-size:2}
+.acceptance{display:flex;align-items:flex-start;gap:12px;cursor:pointer;background:#f5f7fa;border-radius:9px;padding:16px;line-height:1.6}
+.acceptance:has(:checked){background:#e7f7ef;color:#15583f}
+.acceptance input{flex-shrink:0;width:19px;height:19px;margin:2px 0;accent-color:#207553}
+#projectStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#projectPanel :focus-visible,#course :focus-visible{outline:3px solid #2666c3;outline-offset:2px}
+#projectPanel .projectCode :focus-visible{outline-color:#97c9ff;outline-offset:-3px}
+#projectPanel :focus,#course :focus{scroll-margin-top:115px}
+#projectPanel .primary{background:#b32e23;color:white}
+@media(min-width:1001px){
+ #projectPanel label[for],#stageChoice{display:none}
+}
